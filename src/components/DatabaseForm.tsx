@@ -78,7 +78,7 @@ export default function DatabaseForm({ settings, onChange }: Props) {
               min={0}
               value={settings.port ?? ""}
               onChange={(e) => handleInput(e, "port")}
-              placeholder={dbDefaults[settings.dbType] ?? undefined}
+              placeholder={dbDefaults[settings.dbType]?.toString() ?? undefined}
             />
           </label>
         )}
