@@ -7,7 +7,7 @@ use std::{
     path::PathBuf,
     time::{SystemTime, UNIX_EPOCH},
 };
-use tauri::path::BaseDirectory;
+use tauri::{path::BaseDirectory, Manager};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
