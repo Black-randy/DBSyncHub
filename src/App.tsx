@@ -1,49 +1,117 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useState } from "react";
 import "./App.css";
+import ActionBar from "./components/ActionBar";
+import DatabaseForm from "./components/DatabaseForm";
+import StatusPanel from "./components/StatusPanel";
+import {
+  checkConnection,
+  createDump,
+  loadSavedSettings,
+  persistSettings,
+} from "./api/commands";
+import { DbSettings } from "./types";
+
+const defaultSettings: DbSettings = {
+  dbType: "mysql",
+  host: "127.0.0.1",
+  port: 3306,
+  database: "",
+  username: "root",
+  password: "",
+};
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  const [settings, setSettings] = useState<DbSettings>(defaultSettings);
+  const [status, setStatus] = useState<string>("Loading saved settings...");
+  const [error, setError] = useState<string>("");
+  const [dumpPath, setDumpPath] = useState<string>("");
+  const [busy, setBusy] = useState<string>("");
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+  useEffect(() => {
+    loadSavedSettings()
+      .then((saved) => {
+        if (saved) {
+          setSettings(saved);
+          setStatus("Loaded saved settings.");
+        } else {
+          setStatus("No saved settings yet.");
+        }
+      })
+      .catch((err) => setError(`Failed to load settings: ${err}`));
+  }, []);
+
+  const handleSettingsChange = (next: DbSettings) => {
+    setSettings(next);
+  };
+
+  const handleSave = async () => {
+    setBusy("Saving settings...");
+    setError("");
+    setStatus("Saving settings...");
+    try {
+      await persistSettings(settings);
+      setStatus("Settings saved to disk.");
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const handleTest = async () => {
+    setBusy("Testing connection...");
+    setError("");
+    setStatus("Testing connection...");
+    try {
+      await checkConnection(settings);
+      setStatus("Connection successful.");
+    } catch (err) {
+      setError(String(err));
+      setStatus("Connection failed.");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const handleDump = async () => {
+    setBusy("Creating dump...");
+    setError("");
+    setStatus("Creating SQL dump...");
+    try {
+      const path = await createDump(settings);
+      setDumpPath(path);
+      setStatus("Dump completed.");
+    } catch (err) {
+      setError(String(err));
+      setStatus("Dump failed.");
+    } finally {
+      setBusy("");
+    }
+  };
 
   return (
-    <main className="container">
-      <h1>Welcome to DBSync</h1>
+    <main className="app-shell">
+      <header className="hero">
+        <div>
+          <p className="eyebrow">DBSync Hub</p>
+          <h1>Persist your database settings and export in one click.</h1>
+          <p className="subtle">
+            Choose MySQL, PostgreSQL, or SQLite. We save the connection details locally, reload
+            them on launch, and generate a SQL dump on demand.
+          </p>
+        </div>
+      </header>
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
+      <div className="grid">
+        <DatabaseForm settings={settings} onChange={handleSettingsChange} />
+        <ActionBar
+          busyAction={busy}
+          onSave={handleSave}
+          onTest={handleTest}
+          onDump={handleDump}
         />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+        <StatusPanel status={status} error={error} dumpPath={dumpPath} />
+      </div>
     </main>
   );
 }
