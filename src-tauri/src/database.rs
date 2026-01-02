@@ -15,8 +15,6 @@ pub enum DatabaseError {
     #[error("invalid sqlite path")] 
     MissingSqlitePath,
     #[error("missing database name")] 
-    MissingDatabase,
-    #[error("settings error: {0}")]
     Settings(#[from] crate::settings::SettingsError),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
@@ -41,6 +39,7 @@ fn connection_url(settings: &DbSettings) -> Result<String, DatabaseError> {
                 port = port,
                 db = settings.database
             ))
+            
         }
         DbType::Postgres => {
             let port = settings
