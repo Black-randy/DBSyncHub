@@ -64,9 +64,9 @@ export function PageTemplate({
                         </div>
                     )}
             </div>
-          </div>
-          <div className={noPadding ? "" : "space-y-4 p-4"}>
-            {children}
+            <div className={noPadding ? "" : "space-y-4"}>
+              {children}
+            </div>
           </div>
         </ScrollArea>
       </div>

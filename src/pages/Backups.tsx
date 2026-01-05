@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PageTemplate } from "../components/PageTemplate";
+import { PageTemplate, PageAction } from "../components/PageTemplate";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import {
   Table,
@@ -22,7 +22,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { listDumps } from "../api/commands";
 import { toast } from "sonner";
-import { Database, FileText, Calendar } from "lucide-react";
+import { Database, FileText, Calendar, CheckCircle } from "lucide-react";
 
 interface BackupFile {
   name: string;
@@ -76,6 +76,15 @@ export default function BackupsPage() {
     };
   };
 
+  const pageActions: PageAction[] = [
+    {
+      label: "Refresh",
+      icon: <CheckCircle className="h-4 w-4" />,
+      variant: "outline",
+      onClick: loadBackups,
+    },
+  ];
+
   return (
     <PageTemplate
       title="Backups"
@@ -85,6 +94,7 @@ export default function BackupsPage() {
         { title: "Dashboard", href: "/dashboard" },
         { title: "Backups" },
       ]}
+      actions={pageActions}
     >
       <div className="space-y-6">
         <Card>
@@ -126,7 +136,6 @@ export default function BackupsPage() {
                     Showing {startIndex + 1} to {Math.min(endIndex, backups.length)} of {backups.length} entries
                   </div>
                 </div>
-                <ScrollArea className="h-96 w-full rounded-md border">
                   <Table>
                     <TableCaption>Your recent database backups.</TableCaption>
                     <TableHeader>
@@ -143,6 +152,7 @@ export default function BackupsPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
+                        
                       {currentBackups.map((backup) => (
                         <TableRow key={backup.name}>
                           <TableCell className="font-medium">{backup.dbName}</TableCell>
@@ -165,7 +175,7 @@ export default function BackupsPage() {
                       ))}
                     </TableBody>
                   </Table>
-                </ScrollArea>
+                
                 {totalPages > 1 && (
                   <div className="flex items-center justify-between mt-4">
                     <Pagination>
