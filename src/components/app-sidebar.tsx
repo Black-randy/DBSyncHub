@@ -45,6 +45,11 @@ const data = {
       icon: IconDashboard,
     },
     {
+      title: "Backups",
+      url: "/backups",
+      icon: IconFolder,
+    },
+    {
       title: "Settings",
       url: "/settings",
       icon: IconSettings,

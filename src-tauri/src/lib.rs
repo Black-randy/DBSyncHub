@@ -4,6 +4,8 @@ mod settings;
 
 use database::DatabaseError;
 use settings::DbSettings;
+use tauri::Manager;
+use tauri::path::BaseDirectory;
 
 #[tauri::command]
 async fn load_settings(app: tauri::AppHandle) -> Result<Option<DbSettings>, String> {
@@ -20,6 +22,27 @@ async fn test_connection(settings: DbSettings) -> Result<(), String> {
     database::test_connection(&settings)
         .await
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_dumps(app: tauri::AppHandle) -> Result<Vec<String>, String> {
+    let dump_dir = app
+        .path()
+        .resolve("dumps", BaseDirectory::AppData)
+        .map_err(|e| e.to_string())?;
+    
+    let mut files = Vec::new();
+    if dump_dir.exists() {
+        for entry in std::fs::read_dir(&dump_dir).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            if entry.path().is_file() {
+                if let Some(name) = entry.file_name().to_str() {
+                    files.push(name.to_string());
+                }
+            }
+        }
+    }
+    Ok(files)
 }
 
 #[tauri::command]
@@ -58,7 +81,8 @@ pub fn run() {
             load_settings,
             save_settings,
             test_connection,
-            run_dump
+            run_dump,
+            list_dumps
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

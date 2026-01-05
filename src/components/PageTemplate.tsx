@@ -4,6 +4,7 @@ import { Button } from "./ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Separator } from "./ui/separator";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "./ui/breadcrumb";
+import { ScrollArea } from "./ui/scroll-area";
 
 export interface PageAction {
   label: string;
@@ -96,9 +97,11 @@ export function PageTemplate({
       </div>
 
       {/* Content */}
-      <div className={noPadding ? "" : "flex-1 space-y-4 p-6"}>
-        {children}
-      </div>
+      <ScrollArea className="flex-1">
+        <div className={noPadding ? "" : "space-y-4 p-6"}>
+          {children}
+        </div>
+      </ScrollArea>
     </div>
   );
 }
