@@ -1,3 +1,5 @@
+import { Button } from "./ui/button";
+
 interface Props {
   busyAction?: string;
   onSave: () => void;
@@ -10,31 +12,20 @@ export default function ActionBar({ busyAction, onSave, onTest, onDump }: Props)
   const dumping = busyAction?.toLowerCase().includes("dump");
 
   return (
-    <section className="panel actions">
-      <header className="panel__header">
-        <div>
-          <p className="eyebrow">Operations</p>
-          <h2>Save, Test, Dump</h2>
-          <p className="subtle">
-            Save settings to disk, verify that credentials work, or generate a full SQL dump in
-            one click.
-          </p>
-        </div>
-      </header>
-
-      <div className="button-row">
-        <button className="btn ghost" onClick={onSave} disabled={disabled}>
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={onSave} disabled={disabled}>
           Save settings
-        </button>
-        <button className="btn" onClick={onTest} disabled={disabled}>
+        </Button>
+        <Button onClick={onTest} disabled={disabled}>
           Test connection
-        </button>
-        <button className="btn primary" onClick={onDump} disabled={disabled}>
+        </Button>
+        <Button onClick={onDump} disabled={disabled}>
           {dumping ? "Dumping..." : "Dump database"}
-        </button>
+        </Button>
       </div>
 
-      {busyAction && <p className="hint">{busyAction}</p>}
-    </section>
+      {busyAction && <p className="text-sm text-muted-foreground">{busyAction}</p>}
+    </div>
   );
 }
