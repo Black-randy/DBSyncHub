@@ -18,8 +18,6 @@ export interface BreadcrumbItem {
 
 interface PageTemplateProps {
   title: string;
-  description?: string;
-  url?: string;
   actions?: PageAction[];
   breadcrumbs?: BreadcrumbItem[];
   children: ReactNode;
@@ -28,8 +26,6 @@ interface PageTemplateProps {
 
 export function PageTemplate({
   title,
-  description,
-  url,
   actions = [],
   breadcrumbs,
   children,

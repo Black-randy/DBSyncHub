@@ -1,4 +1,3 @@
-import { Badge } from "./ui/badge";
 import { AlertCircle, CheckCircle, FileText } from "lucide-react";
 
 interface Props {
