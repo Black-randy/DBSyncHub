@@ -50,7 +50,7 @@ export function PageTemplate({
 
       <div className="flex-1 overflow-hidden">
         <ScrollArea className="h-full">
-          <div className="flex h-full flex-1 flex-col gap-4 p-4">
+          <div className="flex h-full flex-1 flex-col gap-4 px-4 pt-4">
             <div className="flex items-center justify-between">
                     <h1 className="text-xl font-semibold">{title}</h1>
                     {actions && actions.length > 0 && (
@@ -65,7 +65,7 @@ export function PageTemplate({
                     )}
             </div>
           </div>
-          <div className={noPadding ? "" : "space-y-4 p-6"}>
+          <div className={noPadding ? "" : "space-y-4 p-4"}>
             {children}
           </div>
         </ScrollArea>

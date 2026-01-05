@@ -30,7 +30,7 @@ function AppContent() {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="w-full bg-background text-foreground">
       <TitleBar />
       <div className="flex pt-10">
         <AppSidebar />
