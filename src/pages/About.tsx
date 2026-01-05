@@ -18,8 +18,6 @@ export default function AboutPage() {
   return (
     <PageTemplate
       title="About"
-      description="Details about the DBSyncHub application"
-      url="/about"
       breadcrumbs={[
         { title: "Dashboard", href: "/dashboard" },
         { title: "About" },

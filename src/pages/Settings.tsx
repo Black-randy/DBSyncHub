@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { PageTemplate, PageAction } from "../components/PageTemplate";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
-import { Button } from "../components/ui/button";
 import ActionBar from "../components/ActionBar";
 import DatabaseForm from "../components/DatabaseForm";
-import StatusPanel from "../components/StatusPanel";
 import LogsPanel from "../components/LogsPanel";
 import {
   checkConnection,
@@ -27,8 +25,6 @@ const defaultSettings: DbSettings = {
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<DbSettings>(defaultSettings);
-  const [error, setError] = useState<string>("");
-  const [dumpPath, setDumpPath] = useState<string>("");
   const [logs, setLogs] = useState<string[]>([]);
   const addLog = (message: string) => {
     const timestamp = new Date().toLocaleString();
@@ -46,7 +42,6 @@ export default function SettingsPage() {
         }
       })
       .catch((err) => {
-        setError(`Failed to load settings: ${err}`);
         addLog(`Failed to load settings: ${err}`);
       });
   }, []);
@@ -56,7 +51,6 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
-    setError("");
     addLog("Saving settings...");
     const toastId = toast.loading("Saving settings...");
     try {
@@ -64,7 +58,6 @@ export default function SettingsPage() {
       addLog("Settings saved to disk.");
       toast.success("Settings saved to disk.", { id: toastId });
     } catch (err) {
-      setError(String(err));
       addLog(String(err));
       toast.error(String(err), { id: toastId });
     }
@@ -78,30 +71,25 @@ export default function SettingsPage() {
       addLog("Connection successful.");
       toast.success("Connection successful.", { id: toastId });
     } catch (err) {
-      setError(String(err));
       addLog("Connection failed: " + String(err));
       toast.error("Connection failed: " + String(err), { id: toastId });
     }
   };
 
   const handleDump = async () => {
-    setError("");
     addLog("Creating SQL dump...");
     const toastId = toast.loading("Creating SQL dump...");
     try {
       const path = await createDump(settings);
-      setDumpPath(path);
       addLog("Dump completed.");
       addLog(`Backup saved to: ${path}`);
       toast.success("Dump completed.", { id: toastId });
     } catch (err) {
-      setError(String(err));
       addLog("Dump failed: " + String(err));
       toast.error("Dump failed: " + String(err), { id: toastId });
     }
   };
 
-  const data = [{ language: "bash", filename: "", code: logs.join('\n') }];
   const pageActions: PageAction[] = [
     {
       label: "Save Settings",
@@ -127,7 +115,6 @@ export default function SettingsPage() {
     <PageTemplate
       title="Settings"
       // description="Configure your database connection and application settings"
-      url="/settings"
       actions={pageActions}
       breadcrumbs={[
         { title: "Dashboard", href: "/dashboard" },

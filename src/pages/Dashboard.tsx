@@ -1,19 +1,16 @@
 import { useEffect, useState } from "react";
 import { PageTemplate, PageAction } from "../components/PageTemplate";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
-import { Button } from "../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import ActionBar from "../components/ActionBar";
-import DatabaseForm from "../components/DatabaseForm";
 import StatusPanel from "../components/StatusPanel";
 import {
   checkConnection,
   createDump,
   loadSavedSettings,
-  persistSettings,
 } from "../api/commands";
 import { DbSettings } from "../types";
 import { toast } from "sonner";
-import { Database, Settings, FileText, CheckCircle } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 
 const defaultSettings: DbSettings = {
   dbType: "mysql",
@@ -23,7 +20,6 @@ const defaultSettings: DbSettings = {
   username: "root",
   password: "",
   backupPath: "",
-  authMethod: "sql",
 };
 
 export default function Dashboard() {
@@ -44,10 +40,6 @@ export default function Dashboard() {
       })
       .catch((err) => setError(`Failed to load settings: ${err}`));
   }, []);
-
-  const handleSettingsChange = (next: DbSettings) => {
-    setSettings(next);
-  };
 
   const handleTest = async () => {
     setError("");
@@ -92,8 +84,6 @@ export default function Dashboard() {
   return (
     <PageTemplate
       title="Dashboard"
-      description="Database synchronization hub overview"
-      url="/dashboard"
       actions={pageActions}
       noPadding
     >

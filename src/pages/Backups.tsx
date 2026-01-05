@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PageTemplate, PageAction } from "../components/PageTemplate";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import {
   Table,
   TableBody,
@@ -10,7 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import { ScrollArea } from "../components/ui/scroll-area";
 import {
   Pagination,
   PaginationContent,
@@ -25,7 +24,6 @@ import { toast } from "sonner";
 import { Database, FileText, Calendar, CheckCircle, FolderOpen } from "lucide-react";
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -102,8 +100,6 @@ export default function BackupsPage() {
   return (
     <PageTemplate
       title="Backups"
-      description="View and manage your database backup history"
-      url="/backups"
       breadcrumbs={[
         { title: "Dashboard", href: "/dashboard" },
         { title: "Backups" },
