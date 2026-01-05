@@ -10,6 +10,8 @@ import {
   persistSettings,
 } from "./api/commands";
 import { DbSettings } from "./types";
+import { Toaster } from "./components/ui/sonner";
+import { toast } from "sonner";
 
 const defaultSettings: DbSettings = {
   dbType: "mysql",
@@ -51,8 +53,10 @@ function App() {
     try {
       await persistSettings(settings);
       setStatus("Settings saved to disk.");
+      toast.success("Settings saved to disk.");
     } catch (err) {
       setError(String(err));
+      toast.error(String(err));
     } finally {
       setBusy("");
     }
@@ -65,9 +69,11 @@ function App() {
     try {
       await checkConnection(settings);
       setStatus("Connection successful.");
+      toast.success("Connection successful.");
     } catch (err) {
       setError(String(err));
       setStatus("Connection failed.");
+      toast.error("Connection failed: " + String(err));
     } finally {
       setBusy("");
     }
@@ -81,9 +87,11 @@ function App() {
       const path = await createDump(settings);
       setDumpPath(path);
       setStatus("Dump completed.");
+      toast.success("Dump completed.");
     } catch (err) {
       setError(String(err));
       setStatus("Dump failed.");
+      toast.error("Dump failed: " + String(err));
     } finally {
       setBusy("");
     }
@@ -112,6 +120,7 @@ function App() {
         />
         <StatusPanel status={status} error={error} dumpPath={dumpPath} />
       </div>
+      <Toaster />
     </main>
   );
 }
