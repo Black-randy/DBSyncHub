@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BrowserRouter as Router, Routes, Route, useNavigate } from "react-router-dom";
 import "./App.css";
 import { Toaster } from "./components/ui/sonner";
 import { SidebarProvider } from "./components/ui/sidebar";
@@ -6,43 +7,47 @@ import { AppSidebar } from "./components/app-sidebar";
 import Dashboard from "./pages/Dashboard";
 import SettingsPage from "./pages/Settings";
 
-function App() {
-  const [currentPage, setCurrentPage] = useState<"dashboard" | "settings">("dashboard");
+function AppContent() {
+  const navigate = useNavigate();
 
   // Handle navigation from sidebar
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.slice(1); // Remove the '#'
-      if (hash === "dashboard" || hash === "settings") {
-        setCurrentPage(hash);
+    // Listen for navigation events from Tauri
+    const handleNavigation = (event: any) => {
+      if (event.payload && event.payload.path) {
+        navigate(event.payload.path);
       }
     };
 
-    // Set initial page
-    handleHashChange();
+    // You can add Tauri event listeners here if needed
+    // For now, we'll use React Router's programmatic navigation
 
-    // Listen for hash changes
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
-  }, []);
-
-  const renderPage = () => {
-    switch (currentPage) {
-      case "settings":
-        return <SettingsPage />;
-      case "dashboard":
-      default:
-        return <Dashboard />;
-    }
-  };
+    return () => {
+      // Cleanup if needed
+    };
+  }, [navigate]);
 
   return (
-    <SidebarProvider>
+    <>
       <AppSidebar />
       <main className="flex flex-1 flex-col">
-        {renderPage()}
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
       </main>
       <Toaster />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <SidebarProvider>
+      <Router>
+        <AppContent />
+      </Router>
     </SidebarProvider>
   );
 }

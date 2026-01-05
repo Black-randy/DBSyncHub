@@ -29,7 +29,6 @@ export default function SettingsPage() {
   const [status, setStatus] = useState<string>("Loading saved settings...");
   const [error, setError] = useState<string>("");
   const [dumpPath, setDumpPath] = useState<string>("");
-  const [busy, setBusy] = useState<string>("");
 
   useEffect(() => {
     loadSavedSettings()
@@ -49,7 +48,6 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
-    setBusy("Saving settings...");
     setError("");
     setStatus("Saving settings...");
     const toastId = toast.loading("Saving settings...");
@@ -60,13 +58,10 @@ export default function SettingsPage() {
     } catch (err) {
       setError(String(err));
       toast.error(String(err), { id: toastId });
-    } finally {
-      setBusy("");
     }
   };
 
   const handleTest = async () => {
-    setBusy("Testing connection...");
     setError("");
     setStatus("Testing connection...");
     const toastId = toast.loading("Testing connection...");
@@ -78,13 +73,10 @@ export default function SettingsPage() {
       setError(String(err));
       setStatus("Connection failed.");
       toast.error("Connection failed: " + String(err), { id: toastId });
-    } finally {
-      setBusy("");
     }
   };
 
   const handleDump = async () => {
-    setBusy("Creating dump...");
     setError("");
     setStatus("Creating SQL dump...");
     const toastId = toast.loading("Creating SQL dump...");
@@ -97,8 +89,6 @@ export default function SettingsPage() {
       setError(String(err));
       setStatus("Dump failed.");
       toast.error("Dump failed: " + String(err), { id: toastId });
-    } finally {
-      setBusy("");
     }
   };
 
@@ -130,7 +120,7 @@ export default function SettingsPage() {
       url="/settings"
       actions={pageActions}
       breadcrumbs={[
-        { title: "Dashboard", href: "#" },
+        { title: "Dashboard", href: "/dashboard" },
         { title: "Settings" },
       ]}
     >
@@ -161,7 +151,6 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent>
             <ActionBar
-              busyAction={busy}
               onSave={handleSave}
               onTest={handleTest}
               onDump={handleDump}

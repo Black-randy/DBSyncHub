@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Separator } from "./ui/separator";
@@ -37,7 +38,7 @@ export function PageTemplate({
   noPadding = false,
 }: PageTemplateProps) {
   const defaultBreadcrumbs: BreadcrumbItem[] = [
-    { title: "Dashboard", href: "#" },
+    { title: "Dashboard", href: "/dashboard" },
     { title },
   ];
 
@@ -57,7 +58,9 @@ export function PageTemplate({
                       {index > 0 && <BreadcrumbSeparator />}
                       <BreadcrumbItem>
                         {item.href ? (
-                          <BreadcrumbLink href={item.href}>{item.title}</BreadcrumbLink>
+                          <BreadcrumbLink asChild>
+                            <Link to={item.href}>{item.title}</Link>
+                          </BreadcrumbLink>
                         ) : (
                           <BreadcrumbPage>{item.title}</BreadcrumbPage>
                         )}
@@ -69,7 +72,7 @@ export function PageTemplate({
             )}
           </div>
           <div>
-            <h1 className="text-2xl font-bold capitalize">{title}</h1>
+            <h1 className="text-2xl font-bold capitalize text-foreground">{title}</h1>
             {description && (
               <p className="text-muted-foreground">{description}</p>
             )}
@@ -82,9 +85,9 @@ export function PageTemplate({
                 key={index}
                 variant={action.variant || "default"}
                 onClick={action.onClick}
-                className={action.className}
+                className={`text-foreground ${action.className || ""}`}
               >
-                {action.icon && <span className="mr-2">{action.icon}</span>}
+                {action.icon && <span className="mr-2 text-foreground">{action.icon}</span>}
                 {action.label}
               </Button>
             ))}

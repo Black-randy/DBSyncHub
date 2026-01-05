@@ -29,7 +29,6 @@ export default function Dashboard() {
   const [status, setStatus] = useState<string>("Loading saved settings...");
   const [error, setError] = useState<string>("");
   const [dumpPath, setDumpPath] = useState<string>("");
-  const [busy, setBusy] = useState<string>("");
 
   useEffect(() => {
     loadSavedSettings()
@@ -48,25 +47,7 @@ export default function Dashboard() {
     setSettings(next);
   };
 
-  const handleSave = async () => {
-    setBusy("Saving settings...");
-    setError("");
-    setStatus("Saving settings...");
-    const toastId = toast.loading("Saving settings...");
-    try {
-      await persistSettings(settings);
-      setStatus("Settings saved to disk.");
-      toast.success("Settings saved to disk.", { id: toastId });
-    } catch (err) {
-      setError(String(err));
-      toast.error(String(err), { id: toastId });
-    } finally {
-      setBusy("");
-    }
-  };
-
   const handleTest = async () => {
-    setBusy("Testing connection...");
     setError("");
     setStatus("Testing connection...");
     const toastId = toast.loading("Testing connection...");
@@ -78,13 +59,10 @@ export default function Dashboard() {
       setError(String(err));
       setStatus("Connection failed.");
       toast.error("Connection failed: " + String(err), { id: toastId });
-    } finally {
-      setBusy("");
     }
   };
 
   const handleDump = async () => {
-    setBusy("Creating dump...");
     setError("");
     setStatus("Creating SQL dump...");
     const toastId = toast.loading("Creating SQL dump...");
@@ -97,8 +75,6 @@ export default function Dashboard() {
       setError(String(err));
       setStatus("Dump failed.");
       toast.error("Dump failed: " + String(err), { id: toastId });
-    } finally {
-      setBusy("");
     }
   };
 
@@ -121,7 +97,7 @@ export default function Dashboard() {
     >
       <div className="space-y-6 p-6">
         {/* Quick Stats */}
-        <div className="grid gap-4 md:grid-cols-4 lg:grid-cols-4">
+        {/* <div className="grid gap-4 md:grid-cols-4 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Database Type</CardTitle>
@@ -174,10 +150,10 @@ export default function Dashboard() {
               </p>
             </CardContent>
           </Card>
-        </div>
+        </div> */}
 
         {/* Database Configuration */}
-        <Card>
+        {/* <Card>
           <CardHeader>
             <CardTitle>Database Configuration</CardTitle>
             <CardDescription>
@@ -187,20 +163,18 @@ export default function Dashboard() {
           <CardContent>
             <DatabaseForm settings={settings} onChange={handleSettingsChange} />
           </CardContent>
-        </Card>
+        </Card> */}
 
         {/* Actions */}
         <Card>
           <CardHeader>
             <CardTitle>Actions</CardTitle>
             <CardDescription>
-              Save settings, test connection, or create dump.
+             Test connection, or create dump.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <ActionBar
-              busyAction={busy}
-              onSave={handleSave}
               onTest={handleTest}
               onDump={handleDump}
             />
