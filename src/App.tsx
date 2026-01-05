@@ -12,6 +12,10 @@ import {
 import { DbSettings } from "./types";
 import { Toaster } from "./components/ui/sonner";
 import { toast } from "sonner";
+import { AppSidebar } from "./components/app-sidebar";
+import { SiteHeader } from "./components/site-header";
+import { SidebarProvider } from "./components/ui/sidebar";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 
 const defaultSettings: DbSettings = {
   dbType: "mysql",
@@ -98,30 +102,58 @@ function App() {
   };
 
   return (
-    <main className="app-shell">
-      <header className="hero">
-        <div>
-          <p className="eyebrow">DBSync Hub</p>
-          <h1>Persist your database settings and export in one click.</h1>
-          <p className="subtle">
-            Choose MySQL, PostgreSQL, or SQLite. We save the connection details locally, reload
-            them on launch, and generate a SQL dump on demand.
-          </p>
+    <SidebarProvider>
+      <AppSidebar />
+      <main className="flex flex-1 flex-col">
+        <SiteHeader />
+        <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+          <div className="flex items-center">
+            <h1 className="text-lg font-semibold md:text-2xl">DBSync Hub</h1>
+          </div>
+          <div className="grid gap-4 md:gap-8 lg:grid-cols-2 xl:grid-cols-3">
+            <Card className="xl:col-span-2">
+              <CardHeader>
+                <CardTitle>Database Settings</CardTitle>
+                <CardDescription>
+                  Configure your database connection details.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <DatabaseForm settings={settings} onChange={handleSettingsChange} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Actions</CardTitle>
+                <CardDescription>
+                  Save settings, test connection, or create dump.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ActionBar
+                  busyAction={busy}
+                  onSave={handleSave}
+                  onTest={handleTest}
+                  onDump={handleDump}
+                />
+              </CardContent>
+            </Card>
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Status</CardTitle>
+              <CardDescription>
+                Current status and any errors.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <StatusPanel status={status} error={error} dumpPath={dumpPath} />
+            </CardContent>
+          </Card>
         </div>
-      </header>
-
-      <div className="grid">
-        <DatabaseForm settings={settings} onChange={handleSettingsChange} />
-        <ActionBar
-          busyAction={busy}
-          onSave={handleSave}
-          onTest={handleTest}
-          onDump={handleDump}
-        />
-        <StatusPanel status={status} error={error} dumpPath={dumpPath} />
-      </div>
+      </main>
       <Toaster />
-    </main>
+    </SidebarProvider>
   );
 }
 
