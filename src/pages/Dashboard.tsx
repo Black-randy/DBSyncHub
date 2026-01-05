@@ -169,9 +169,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Actions</CardTitle>
-            <CardDescription>
-             Test connection, or create dump.
-            </CardDescription>
+            
           </CardHeader>
           <CardContent>
             <ActionBar
@@ -185,9 +183,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Status</CardTitle>
-            <CardDescription>
-              Current status and any errors.
-            </CardDescription>
+
           </CardHeader>
           <CardContent>
             <StatusPanel status={status} error={error} dumpPath={dumpPath} />

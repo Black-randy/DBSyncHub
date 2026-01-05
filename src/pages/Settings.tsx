@@ -96,7 +96,7 @@ export default function SettingsPage() {
     {
       label: "Save Settings",
       icon: <Save className="h-4 w-4" />,
-      variant: "default",
+      variant: "outline",
       onClick: handleSave,
     },
     {
