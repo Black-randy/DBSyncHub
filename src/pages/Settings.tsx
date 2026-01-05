@@ -142,9 +142,9 @@ export default function SettingsPage() {
               <Settings className="h-5 w-5" />
               Database Configuration
             </CardTitle>
-            <CardDescription>
+            {/* <CardDescription>
               Configure your database connection details. These settings will be saved locally and used for all database operations.
-            </CardDescription>
+            </CardDescription> */}
           </CardHeader>
           <CardContent>
             <DatabaseForm settings={settings} onChange={handleSettingsChange} />

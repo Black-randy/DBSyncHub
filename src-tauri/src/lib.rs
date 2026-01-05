@@ -93,11 +93,28 @@ async fn run_dump(app: tauri::AppHandle, mut settings: DbSettings) -> Result<Str
 
 #[tauri::command]
 async fn open_dumps_folder(app: tauri::AppHandle) -> Result<(), String> {
-    let dump_dir = app
-        .path()
-        .resolve("dumps", BaseDirectory::AppData)
-        .map_err(|e| e.to_string())?;
-    
+    let settings = settings::load_settings(&app).map_err(|e| e.to_string())?;
+    let dump_dir = if let Some(ref s) = settings {
+        if s.db_type == settings::DbType::Sqlserver {
+            if let Some(ref custom) = s.backup_path {
+                PathBuf::from(custom)
+            } else {
+                let program_data = std::env::var("PROGRAMDATA").unwrap_or_else(|_| "C:\\ProgramData".to_string());
+                PathBuf::from(program_data).join("com.user.dbsynchub").join("dumps")
+            }
+        } else {
+            app
+                .path()
+                .resolve("dumps", BaseDirectory::AppData)
+                .map_err(|e| e.to_string())?
+        }
+    } else {
+        app
+            .path()
+            .resolve("dumps", BaseDirectory::AppData)
+            .map_err(|e| e.to_string())?
+    };
+
     app.opener().open_path(dump_dir.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())
 }

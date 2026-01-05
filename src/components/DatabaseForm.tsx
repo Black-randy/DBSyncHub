@@ -97,7 +97,7 @@ export default function DatabaseForm({ settings, onChange }: Props) {
           />
         </div>
 
-        {settings.dbType === "sqlserver" && (
+        {/* {settings.dbType === "sqlserver" && (
           <div className="space-y-2">
             <Label htmlFor="backupPath">Backup folder (server-side)</Label>
             <Input
@@ -108,7 +108,7 @@ export default function DatabaseForm({ settings, onChange }: Props) {
               placeholder="C:/Program Files/Microsoft SQL Server/MSSQL16.MSSQLSERVER/MSSQL/Backup"
             />
           </div>
-        )}
+        )} */}
 
         {showNetworkFields && (
           <div className="space-y-2">
