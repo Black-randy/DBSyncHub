@@ -10,6 +10,8 @@ export default function AboutPage() {
   useEffect(() => {
     Promise.all([platform(), arch()]).then(([p, a]) => {
       setOsInfo({ platform: p, arch: a });
+    }).catch(() => {
+      setOsInfo({ platform: 'Unknown', arch: 'Unknown' });
     });
   }, []);
 
