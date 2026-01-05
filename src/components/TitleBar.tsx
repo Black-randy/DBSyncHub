@@ -12,7 +12,7 @@ export function TitleBar() {
   return (
     <div
       data-tauri-drag-region
-      className="fixed inset-x-0 top-0 z-50 h-8 bg-background/95 backdrop-blur border-b flex items-center justify-between px-3 select-none"
+      className="fixed inset-x-0 top-0 z-50 h-10 bg-background/95 backdrop-blur border-b flex items-center justify-between px-3 select-none"
     >
       <div className="flex items-center">
         <span className="text-sm font-medium">DBSyncHub v0.1.0</span>
