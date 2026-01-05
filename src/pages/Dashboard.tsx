@@ -89,7 +89,7 @@ export default function Dashboard() {
 
   return (
     <PageTemplate
-      title="DB"
+      title="Dashboard"
       description="Database synchronization hub overview"
       url="/dashboard"
       actions={pageActions}

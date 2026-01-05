@@ -17,11 +17,12 @@ export function TitleBar() {
       <div className="flex items-center">
         <span className="text-sm font-medium">DBSyncHub</span>
       </div>
-      <div className="flex items-center space-x-1">
+      <div className="flex items-center space-x-1" data-tauri-drag-region="false">
         <Button
           variant="ghost"
           size="sm"
           onClick={handleMinimize}
+          data-tauri-drag-region="false"
           className="h-6 w-6 p-0 hover:bg-accent"
         >
           <Minus className="h-3 w-3" />
@@ -30,6 +31,7 @@ export function TitleBar() {
           variant="ghost"
           size="sm"
           onClick={handleMaximize}
+          data-tauri-drag-region="false"
           className="h-6 w-6 p-0 hover:bg-accent"
         >
           <Square className="h-3 w-3" />
@@ -38,6 +40,7 @@ export function TitleBar() {
           variant="ghost"
           size="sm"
           onClick={handleClose}
+          data-tauri-drag-region="false"
           className="h-6 w-6 p-0 hover:bg-destructive hover:text-destructive-foreground"
         >
           <X className="h-3 w-3" />

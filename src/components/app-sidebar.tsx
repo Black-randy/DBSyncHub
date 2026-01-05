@@ -49,17 +49,12 @@ const data = {
       url: "/backups",
       icon: IconFolder,
     },
+  ],
+  navSecondary: [
     {
       title: "Settings",
       url: "/settings",
       icon: IconSettings,
-    },
-  ],
-  navSecondary: [
-    {
-      title: "Support",
-      url: "#",
-      icon: IconHelp,
     },
   ],
 }
