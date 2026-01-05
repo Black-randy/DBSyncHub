@@ -51,7 +51,7 @@ export function NavMain({
                 isActive={location.pathname === item.url}
                 asChild
               >
-                <Link to={item.url}>
+                <Link to={item.url} prefetch="intent">
                   {item.icon && <item.icon />}
                   <span>{item.title}</span>
                 </Link>

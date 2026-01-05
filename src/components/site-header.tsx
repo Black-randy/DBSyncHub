@@ -21,7 +21,7 @@ interface SiteHeaderProps {
 
 export function SiteHeader({ breadcrumbs = [] }: SiteHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 flex shrink-0 items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur transition-[width,height] ease-linear lg:px-6">
+    <header className="sticky top-0 z-40 flex shrink-0 items-center  border-b bg-background/95 px-4 py-1 backdrop-blur transition-[width,height] ease-linear lg:px-6">
       <div className="flex w-full flex-wrap items-start gap-3 lg:items-center lg:gap-4">
         <div className="flex items-center gap-2">
           <SidebarTrigger className="-ml-1" />
