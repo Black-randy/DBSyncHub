@@ -7,6 +7,7 @@ import { AppSidebar } from "./components/app-sidebar";
 import Dashboard from "./pages/Dashboard";
 import SettingsPage from "./pages/Settings";
 import BackupsPage from "./pages/Backups";
+import AboutPage from "./pages/About";
 import { TitleBar } from "./components/TitleBar";
 
 function AppContent() {
@@ -40,6 +41,7 @@ function AppContent() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/backups" element={<BackupsPage />} />
+            <Route path="/about" element={<AboutPage />} />
           </Routes>
         </main>
       </div>

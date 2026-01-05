@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import ActionBar from "../components/ActionBar";
 import DatabaseForm from "../components/DatabaseForm";
 import StatusPanel from "../components/StatusPanel";
+import LogsPanel from "../components/LogsPanel";
 import {
   checkConnection,
   createDump,
@@ -26,21 +27,28 @@ const defaultSettings: DbSettings = {
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<DbSettings>(defaultSettings);
-  const [status, setStatus] = useState<string>("Loading saved settings...");
   const [error, setError] = useState<string>("");
   const [dumpPath, setDumpPath] = useState<string>("");
-
+  const [logs, setLogs] = useState<string[]>([]);
+  const addLog = (message: string) => {
+    const timestamp = new Date().toLocaleString();
+    setLogs(prev => [...prev, `DBSync@ ~ [${timestamp}] ${message}`]);
+  };
   useEffect(() => {
+    addLog("Loading saved settings...");
     loadSavedSettings()
       .then((saved) => {
         if (saved) {
           setSettings(saved);
-          setStatus("Loaded saved settings.");
+          addLog("Loaded saved settings.");
         } else {
-          setStatus("No saved settings yet.");
+          addLog("No saved settings yet.");
         }
       })
-      .catch((err) => setError(`Failed to load settings: ${err}`));
+      .catch((err) => {
+        setError(`Failed to load settings: ${err}`);
+        addLog(`Failed to load settings: ${err}`);
+      });
   }, []);
 
   const handleSettingsChange = (next: DbSettings) => {
@@ -49,49 +57,51 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     setError("");
-    setStatus("Saving settings...");
+    addLog("Saving settings...");
     const toastId = toast.loading("Saving settings...");
     try {
       await persistSettings(settings);
-      setStatus("Settings saved to disk.");
+      addLog("Settings saved to disk.");
       toast.success("Settings saved to disk.", { id: toastId });
     } catch (err) {
       setError(String(err));
+      addLog(String(err));
       toast.error(String(err), { id: toastId });
     }
   };
 
   const handleTest = async () => {
-    setError("");
-    setStatus("Testing connection...");
+    addLog("Testing connection...");
     const toastId = toast.loading("Testing connection...");
     try {
       await checkConnection(settings);
-      setStatus("Connection successful.");
+      addLog("Connection successful.");
       toast.success("Connection successful.", { id: toastId });
     } catch (err) {
       setError(String(err));
-      setStatus("Connection failed.");
+      addLog("Connection failed: " + String(err));
       toast.error("Connection failed: " + String(err), { id: toastId });
     }
   };
 
   const handleDump = async () => {
     setError("");
-    setStatus("Creating SQL dump...");
+    addLog("Creating SQL dump...");
     const toastId = toast.loading("Creating SQL dump...");
     try {
       const path = await createDump(settings);
       setDumpPath(path);
-      setStatus("Dump completed.");
+      addLog("Dump completed.");
+      addLog(`Backup saved to: ${path}`);
       toast.success("Dump completed.", { id: toastId });
     } catch (err) {
       setError(String(err));
-      setStatus("Dump failed.");
+      addLog("Dump failed: " + String(err));
       toast.error("Dump failed: " + String(err), { id: toastId });
     }
   };
 
+  const data = [{ language: "bash", filename: "", code: logs.join('\n') }];
   const pageActions: PageAction[] = [
     {
       label: "Save Settings",
@@ -158,47 +168,7 @@ export default function SettingsPage() {
         </Card>
 
         {/* Status Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Status & Logs</CardTitle>
-            <CardDescription>
-              Current application status and operation logs.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <StatusPanel status={status} error={error} dumpPath={dumpPath} />
-          </CardContent>
-        </Card>
-
-        {/* Application Info */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Application Information</CardTitle>
-            <CardDescription>
-              Details about the DBSyncHub application.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <h4 className="font-medium">Version</h4>
-                <p className="text-sm text-muted-foreground">0.1.0</p>
-              </div>
-              <div>
-                <h4 className="font-medium">Database Types Supported</h4>
-                <p className="text-sm text-muted-foreground">MySQL, PostgreSQL, SQLite</p>
-              </div>
-              <div>
-                <h4 className="font-medium">Platform</h4>
-                <p className="text-sm text-muted-foreground">Tauri + React</p>
-              </div>
-              <div>
-                <h4 className="font-medium">Settings Storage</h4>
-                <p className="text-sm text-muted-foreground">Local filesystem</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <LogsPanel logs={logs} />
       </div>
     </PageTemplate>
   );
