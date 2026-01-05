@@ -68,10 +68,10 @@ export default function BackupsPage() {
   };
 
   const parseBackupFile = (filename: string): BackupFile => {
-    // Format: dbname_timestamp[_incremental].sql or .bak
+    // Format: dbname_timestamp[_full|_diff|_incremental].sql or .bak
     const parts = filename.replace(/\.(sql|bak)$/, '').split('_');
-    const isIncremental = parts.includes('incremental');
-    const cleanParts = parts.filter(p => p !== 'incremental');
+    const isIncremental = parts.includes('diff') || parts.includes('incremental');
+    const cleanParts = parts.filter(p => p !== 'diff' && p !== 'incremental');
     const dbName = cleanParts.slice(0, -1).join('_');
     const timestamp = parseInt(cleanParts[cleanParts.length - 1]);
     const date = new Date(timestamp * 1000).toLocaleString();
@@ -179,9 +179,9 @@ export default function BackupsPage() {
                           <TableCell className="font-medium">{backup.dbName}</TableCell>
                           <TableCell>
                             {backup.isIncremental ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+                              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-orange-100 text-orange-800">
                                 <FileText className="h-3 w-3" />
-                                Incremental
+                                Differential
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">

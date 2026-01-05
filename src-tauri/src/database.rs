@@ -147,7 +147,7 @@ pub async fn dump_database(
         settings.database.replace(' ', "_")
     };
     let is_incremental = settings.last_dump_time.is_some();
-    let suffix = if is_incremental { "_incremental" } else { "" };
+    let suffix = if is_incremental { "_diff" } else { "_full" };
     let ext = match settings.db_type {
         DbType::Sqlserver => "bak",
         _ => "sql",
@@ -480,7 +480,7 @@ async fn dump_sqlserver(settings: &DbSettings, file_path: &PathBuf, is_increment
     let backup_query = if is_incremental {
         format!("BACKUP DATABASE [{}] TO DISK = N'{}' WITH DIFFERENTIAL", settings.database, file_path.display())
     } else {
-        format!("BACKUP DATABASE [{}] TO DISK = N'{}'", settings.database, file_path.display())
+        format!("BACKUP DATABASE [{}] TO DISK = N'{}' WITH FORMAT, INIT", settings.database, file_path.display())
     };
 
     client.execute(&backup_query, &[]).await?;
