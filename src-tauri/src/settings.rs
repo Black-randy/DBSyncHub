@@ -42,6 +42,7 @@ pub struct DbSettings {
     pub database: String,
     pub username: String,
     pub password: String,
+    pub backup_path: Option<String>,
     pub last_dump_time: Option<u64>,
 }
 

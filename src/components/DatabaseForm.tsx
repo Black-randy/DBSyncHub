@@ -97,6 +97,19 @@ export default function DatabaseForm({ settings, onChange }: Props) {
           />
         </div>
 
+        {settings.dbType === "sqlserver" && (
+          <div className="space-y-2">
+            <Label htmlFor="backupPath">Backup folder (server-side)</Label>
+            <Input
+              id="backupPath"
+              type="text"
+              value={settings.backupPath ?? ""}
+              onChange={(e) => onChange({ ...settings, backupPath: e.target.value })}
+              placeholder="C:/Program Files/Microsoft SQL Server/MSSQL16.MSSQLSERVER/MSSQL/Backup"
+            />
+          </div>
+        )}
+
         {showNetworkFields && (
           <div className="space-y-2">
             <Label htmlFor="username">Username</Label>

@@ -7,5 +7,6 @@ export interface DbSettings {
   database: string;
   username: string;
   password: string;
+  backupPath?: string;
   lastDumpTime?: number;
 }

@@ -22,6 +22,8 @@ const defaultSettings: DbSettings = {
   database: "",
   username: "root",
   password: "",
+  backupPath: "",
+  authMethod: "sql",
 };
 
 export default function Dashboard() {

@@ -9,7 +9,7 @@ use std::{
 };
 use tauri::{path::BaseDirectory, Manager};
 use thiserror::Error;
-use tiberius::{Config, Client};
+use tiberius::{Config, Client, EncryptionLevel};
 use tokio_util::compat::TokioAsyncReadCompatExt;
 
 #[derive(Debug, Error)]
@@ -101,13 +101,11 @@ pub async fn test_connection(settings: &DbSettings) -> Result<(), DatabaseError>
             config.host(&settings.host);
             config.port(settings.port.unwrap_or(1433));
             config.database(&settings.database);
-            if settings.username.is_empty() {
-                config.authentication(tiberius::AuthMethod::Integrated);
-            } else {
-                config.authentication(tiberius::AuthMethod::sql_server(&settings.username, &settings.password));
-            }
+            config.authentication(tiberius::AuthMethod::sql_server(&settings.username, &settings.password));
+            config.encryption(EncryptionLevel::Required);
             config.trust_cert();
-            let tcp = tokio::net::TcpStream::connect(config.get_addr()).await?;
+            let addr = format!("{}:{}", settings.host, settings.port.unwrap_or(1433));
+            let tcp = tokio::net::TcpStream::connect(addr).await?;
             tcp.set_nodelay(true)?;
             let mut client = Client::connect(config, tcp.compat()).await?;
             client.execute("SELECT 1", &[]).await?;
@@ -122,10 +120,22 @@ pub async fn dump_database(
     settings: DbSettings,
 ) -> Result<PathBuf, DatabaseError> {
     let url = connection_url(&settings)?;
-    let dump_dir = app
-        .path()
-        .resolve("dumps", BaseDirectory::AppData)?;
-    fs::create_dir_all(&dump_dir)?;
+    let dump_dir = if settings.db_type == DbType::Sqlserver {
+        if let Some(ref custom) = settings.backup_path {
+            PathBuf::from(custom)
+        } else {
+            let program_data = std::env::var("PROGRAMDATA").unwrap_or_else(|_| "C:\\ProgramData".to_string());
+            PathBuf::from(program_data).join("com.user.dbsynchub").join("dumps")
+        }
+    } else {
+        app
+            .path()
+            .resolve("dumps", BaseDirectory::AppData)?
+    };
+
+    if settings.db_type != DbType::Sqlserver {
+        fs::create_dir_all(&dump_dir)?;
+    }
 
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -143,7 +153,6 @@ pub async fn dump_database(
         _ => "sql",
     };
     let file_path = dump_dir.join(format!("{safe_name}_{ts}{suffix}.{ext}"));
-    let mut file = File::create(&file_path)?;
 
     match settings.db_type {
         DbType::Mysql => {
@@ -460,13 +469,11 @@ async fn dump_sqlserver(settings: &DbSettings, file_path: &PathBuf, is_increment
     config.host(&settings.host);
     config.port(settings.port.unwrap_or(1433));
     config.database(&settings.database);
-    if settings.username.is_empty() {
-        config.authentication(tiberius::AuthMethod::Integrated);
-    } else {
-        config.authentication(tiberius::AuthMethod::sql_server(&settings.username, &settings.password));
-    }
+    config.authentication(tiberius::AuthMethod::sql_server(&settings.username, &settings.password));
+    config.encryption(EncryptionLevel::Required);
     config.trust_cert();
-    let tcp = tokio::net::TcpStream::connect(config.get_addr()).await?;
+    let addr = format!("{}:{}", settings.host, settings.port.unwrap_or(1433));
+    let tcp = tokio::net::TcpStream::connect(addr).await?;
     tcp.set_nodelay(true)?;
     let mut client = Client::connect(config, tcp.compat()).await?;
 
