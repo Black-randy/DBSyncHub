@@ -28,3 +28,7 @@ export async function listDumps(): Promise<string[]> {
   const files = await invoke<string[]>("list_dumps");
   return files;
 }
+
+export async function openDumpsFolder(): Promise<void> {
+  await invoke("open_dumps_folder");
+}

@@ -20,9 +20,9 @@ import {
   PaginationPrevious,
 } from "../components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
-import { listDumps } from "../api/commands";
+import { listDumps, openDumpsFolder } from "../api/commands";
 import { toast } from "sonner";
-import { Database, FileText, Calendar, CheckCircle } from "lucide-react";
+import { Database, FileText, Calendar, CheckCircle, FolderOpen } from "lucide-react";
 
 interface BackupFile {
   name: string;
@@ -60,8 +60,8 @@ export default function BackupsPage() {
   };
 
   const parseBackupFile = (filename: string): BackupFile => {
-    // Format: dbname_timestamp[_incremental].sql
-    const parts = filename.replace('.sql', '').split('_');
+    // Format: dbname_timestamp[_incremental].sql or .bak
+    const parts = filename.replace(/\.(sql|bak)$/, '').split('_');
     const isIncremental = parts.includes('incremental');
     const cleanParts = parts.filter(p => p !== 'incremental');
     const dbName = cleanParts.slice(0, -1).join('_');
@@ -83,6 +83,12 @@ export default function BackupsPage() {
       variant: "outline",
       onClick: loadBackups,
     },
+    {
+      label: "Open Folder",
+      icon: <FolderOpen className="h-4 w-4" />,
+      variant: "outline",
+      onClick: () => openDumpsFolder().catch(err => toast.error("Failed to open folder: " + String(err))),
+    },
   ];
 
   return (
@@ -103,9 +109,6 @@ export default function BackupsPage() {
               <Database className="h-5 w-5" />
               Backup History
             </CardTitle>
-            <CardDescription>
-              List of all database backups stored locally. Full backups contain schema and data, incremental backups contain only changes since the last backup.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {loading ? (

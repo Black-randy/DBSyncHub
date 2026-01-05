@@ -6,6 +6,7 @@ use database::DatabaseError;
 use settings::DbSettings;
 use tauri::Manager;
 use tauri::path::BaseDirectory;
+use tauri_plugin_opener::OpenerExt;
 
 #[tauri::command]
 async fn load_settings(app: tauri::AppHandle) -> Result<Option<DbSettings>, String> {
@@ -71,7 +72,16 @@ async fn run_dump(app: tauri::AppHandle, mut settings: DbSettings) -> Result<Str
     Ok(path)
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[tauri::command]
+async fn open_dumps_folder(app: tauri::AppHandle) -> Result<(), String> {
+    let dump_dir = app
+        .path()
+        .resolve("dumps", BaseDirectory::AppData)
+        .map_err(|e| e.to_string())?;
+    
+    app.opener().open_path(dump_dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_sql::Builder::new().build())
@@ -81,7 +91,8 @@ pub fn run() {
             save_settings,
             test_connection,
             run_dump,
-            list_dumps
+            list_dumps,
+            open_dumps_folder
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
