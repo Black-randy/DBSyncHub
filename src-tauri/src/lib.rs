@@ -7,6 +7,7 @@ use settings::DbSettings;
 use tauri::Manager;
 use tauri::path::BaseDirectory;
 use tauri_plugin_opener::OpenerExt;
+use std::path::PathBuf;
 
 #[tauri::command]
 async fn load_settings(app: tauri::AppHandle) -> Result<Option<DbSettings>, String> {
@@ -27,14 +28,16 @@ async fn test_connection(settings: DbSettings) -> Result<(), String> {
 
 #[tauri::command]
 async fn list_dumps(app: tauri::AppHandle) -> Result<Vec<String>, String> {
-    let dump_dir = app
+    let mut files = Vec::new();
+
+    // Check AppData dumps directory
+    let app_data_dump_dir = app
         .path()
         .resolve("dumps", BaseDirectory::AppData)
         .map_err(|e| e.to_string())?;
     
-    let mut files = Vec::new();
-    if dump_dir.exists() {
-        for entry in std::fs::read_dir(&dump_dir).map_err(|e| e.to_string())? {
+    if app_data_dump_dir.exists() {
+        for entry in std::fs::read_dir(&app_data_dump_dir).map_err(|e| e.to_string())? {
             let entry = entry.map_err(|e| e.to_string())?;
             if entry.path().is_file() {
                 if let Some(name) = entry.file_name().to_str() {
@@ -43,6 +46,22 @@ async fn list_dumps(app: tauri::AppHandle) -> Result<Vec<String>, String> {
             }
         }
     }
+
+    // Check ProgramData dumps directory for SQL Server backups
+    let program_data = std::env::var("PROGRAMDATA").unwrap_or_else(|_| "C:\\ProgramData".to_string());
+    let program_data_dump_dir = PathBuf::from(program_data).join("com.user.dbsynchub").join("dumps");
+    
+    if program_data_dump_dir.exists() {
+        for entry in std::fs::read_dir(&program_data_dump_dir).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            if entry.path().is_file() {
+                if let Some(name) = entry.file_name().to_str() {
+                    files.push(name.to_string());
+                }
+            }
+        }
+    }
+
     Ok(files)
 }
 

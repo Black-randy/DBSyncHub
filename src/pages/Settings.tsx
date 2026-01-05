@@ -182,7 +182,7 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <h4 className="font-medium">Version</h4>
-                <p className="text-sm text-muted-foreground">1.0.0</p>
+                <p className="text-sm text-muted-foreground">0.1.0</p>
               </div>
               <div>
                 <h4 className="font-medium">Database Types Supported</h4>

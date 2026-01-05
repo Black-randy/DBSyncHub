@@ -23,6 +23,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { listDumps, openDumpsFolder } from "../api/commands";
 import { toast } from "sonner";
 import { Database, FileText, Calendar, CheckCircle, FolderOpen } from "lucide-react";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../components/ui/empty";
 
 interface BackupFile {
   name: string;
@@ -114,7 +122,17 @@ export default function BackupsPage() {
             {loading ? (
               <p>Loading backups...</p>
             ) : backups.length === 0 ? (
-              <p>No backups found.</p>
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Database className="h-12 w-12 text-muted-foreground" />
+                  </EmptyMedia>
+                  <EmptyTitle>No backups found</EmptyTitle>
+                  <EmptyDescription>
+                    Your backup history will appear here once you create your first backup.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <>
                 <div className="flex items-center justify-between mb-4">
