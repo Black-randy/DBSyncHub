@@ -9,6 +9,8 @@ use std::{
 };
 use tauri::{path::BaseDirectory, Manager};
 use thiserror::Error;
+use tiberius::{Config, Client};
+use tokio_util::compat::TokioAsyncReadCompatExt;
 
 #[derive(Debug, Error)]
 pub enum DatabaseError {
@@ -22,6 +24,8 @@ pub enum DatabaseError {
     Sqlx(#[from] sqlx::Error),
     #[error("path error: {0}")]
     Path(#[from] tauri::Error),
+    #[error("tiberius error: {0}")]
+    Tiberius(#[from] tiberius::error::Error),
 }
 
 fn connection_url(settings: &DbSettings) -> Result<String, DatabaseError> {
@@ -61,6 +65,10 @@ fn connection_url(settings: &DbSettings) -> Result<String, DatabaseError> {
             }
             Ok(format!("sqlite:{}", settings.database))
         }
+        DbType::Sqlserver => {
+            // Not used for URL, handled separately
+            Ok("sqlserver".to_string())
+        }
     }
 }
 
@@ -88,6 +96,23 @@ pub async fn test_connection(settings: &DbSettings) -> Result<(), DatabaseError>
                 .await?;
             pool.close().await;
         }
+        DbType::Sqlserver => {
+            let mut config = Config::new();
+            config.host(&settings.host);
+            config.port(settings.port.unwrap_or(1433));
+            config.database(&settings.database);
+            if settings.username.is_empty() {
+                config.authentication(tiberius::AuthMethod::Integrated);
+            } else {
+                config.authentication(tiberius::AuthMethod::sql_server(&settings.username, &settings.password));
+            }
+            config.trust_cert();
+            let tcp = tokio::net::TcpStream::connect(config.get_addr()).await?;
+            tcp.set_nodelay(true)?;
+            let mut client = Client::connect(config, tcp.compat()).await?;
+            client.execute("SELECT 1", &[]).await?;
+            client.close().await?;
+        }
     }
     Ok(())
 }
@@ -113,13 +138,29 @@ pub async fn dump_database(
     };
     let is_incremental = settings.last_dump_time.is_some();
     let suffix = if is_incremental { "_incremental" } else { "" };
-    let file_path = dump_dir.join(format!("{safe_name}_{ts}{suffix}.sql"));
+    let ext = match settings.db_type {
+        DbType::Sqlserver => "bak",
+        _ => "sql",
+    };
+    let file_path = dump_dir.join(format!("{safe_name}_{ts}{suffix}.{ext}"));
     let mut file = File::create(&file_path)?;
 
     match settings.db_type {
-        DbType::Mysql => dump_mysql(&url, &mut file, is_incremental, settings.last_dump_time).await?,
-        DbType::Postgres => dump_postgres(&url, &mut file, is_incremental, settings.last_dump_time).await?,
-        DbType::Sqlite => dump_sqlite(&url, &mut file, is_incremental, settings.last_dump_time).await?,
+        DbType::Mysql => {
+            let mut file = File::create(&file_path)?;
+            dump_mysql(&url, &mut file, is_incremental, settings.last_dump_time).await?;
+        }
+        DbType::Postgres => {
+            let mut file = File::create(&file_path)?;
+            dump_postgres(&url, &mut file, is_incremental, settings.last_dump_time).await?;
+        }
+        DbType::Sqlite => {
+            let mut file = File::create(&file_path)?;
+            dump_sqlite(&url, &mut file, is_incremental, settings.last_dump_time).await?;
+        }
+        DbType::Sqlserver => {
+            dump_sqlserver(&settings, &file_path, is_incremental).await?;
+        }
     }
 
     Ok(file_path)
@@ -145,6 +186,7 @@ fn wrap_identifier(name: &str, db_type: &DbType) -> String {
     match db_type {
         DbType::Mysql => format!("`{}`", name.replace('`', "``")),
         DbType::Postgres | DbType::Sqlite => format!("\"{}\"", name.replace('"', "\"\"")),
+        DbType::Sqlserver => format!("[{}]", name.replace('[', "[[").replace(']', "]]")),
     }
 }
 
@@ -410,5 +452,31 @@ async fn dump_sqlite(url: &str, writer: &mut File, is_incremental: bool, last_ti
     }
 
     pool.close().await;
+    Ok(())
+}
+
+async fn dump_sqlserver(settings: &DbSettings, file_path: &PathBuf, is_incremental: bool) -> Result<(), DatabaseError> {
+    let mut config = Config::new();
+    config.host(&settings.host);
+    config.port(settings.port.unwrap_or(1433));
+    config.database(&settings.database);
+    if settings.username.is_empty() {
+        config.authentication(tiberius::AuthMethod::Integrated);
+    } else {
+        config.authentication(tiberius::AuthMethod::sql_server(&settings.username, &settings.password));
+    }
+    config.trust_cert();
+    let tcp = tokio::net::TcpStream::connect(config.get_addr()).await?;
+    tcp.set_nodelay(true)?;
+    let mut client = Client::connect(config, tcp.compat()).await?;
+
+    let backup_query = if is_incremental {
+        format!("BACKUP DATABASE [{}] TO DISK = N'{}' WITH DIFFERENTIAL", settings.database, file_path.display())
+    } else {
+        format!("BACKUP DATABASE [{}] TO DISK = N'{}'", settings.database, file_path.display())
+    };
+
+    client.execute(&backup_query, &[]).await?;
+    client.close().await?;
     Ok(())
 }

@@ -13,6 +13,7 @@ const dbDefaults: Record<DbType, number | null> = {
   mysql: 3306,
   postgres: 5432,
   sqlite: null,
+  sqlserver: 1433,
 };
 
 export default function DatabaseForm({ settings, onChange }: Props) {
@@ -51,6 +52,7 @@ export default function DatabaseForm({ settings, onChange }: Props) {
               <SelectItem value="mysql">MySQL</SelectItem>
               <SelectItem value="postgres">PostgreSQL</SelectItem>
               <SelectItem value="sqlite">SQLite</SelectItem>
+              <SelectItem value="sqlserver">SQL Server</SelectItem>
             </SelectContent>
           </Select>
         </div>

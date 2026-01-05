@@ -27,5 +27,6 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "mysql", "postgres", "sqlite"] }
 thiserror = "1"
 urlencoding = "2"
-tauri-plugin-fs = "2"
+tokio-util = { version = "0.7", features = ["compat"] }
+tiberius = "0.12"
 

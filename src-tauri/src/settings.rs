@@ -19,6 +19,7 @@ pub enum DbType {
     Mysql,
     Postgres,
     Sqlite,
+    Sqlserver,
 }
 
 impl DbType {
@@ -27,6 +28,7 @@ impl DbType {
             DbType::Mysql => Some(3306),
             DbType::Postgres => Some(5432),
             DbType::Sqlite => None,
+            DbType::Sqlserver => Some(1433),
         }
     }
 }
