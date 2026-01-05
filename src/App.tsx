@@ -15,13 +15,6 @@ function AppContent() {
 
   // Handle navigation from sidebar
   useEffect(() => {
-    // Listen for navigation events from Tauri
-    const handleNavigation = (event: any) => {
-      if (event.payload && event.payload.path) {
-        navigate(event.payload.path);
-      }
-    };
-
     // You can add Tauri event listeners here if needed
     // For now, we'll use React Router's programmatic navigation
 
