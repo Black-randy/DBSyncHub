@@ -116,7 +116,7 @@ export default function SettingsPage() {
   return (
     <PageTemplate
       title="Settings"
-      description="Configure your database connection and application settings"
+      // description="Configure your database connection and application settings"
       url="/settings"
       actions={pageActions}
       breadcrumbs={[
@@ -151,7 +151,6 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent>
             <ActionBar
-              onSave={handleSave}
               onTest={handleTest}
               onDump={handleDump}
             />

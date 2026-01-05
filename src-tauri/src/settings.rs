@@ -40,6 +40,7 @@ pub struct DbSettings {
     pub database: String,
     pub username: String,
     pub password: String,
+    pub last_dump_time: Option<u64>,
 }
 
 fn settings_file(app: &tauri::AppHandle) -> Result<PathBuf, SettingsError> {

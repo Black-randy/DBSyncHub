@@ -23,19 +23,29 @@ async fn test_connection(settings: DbSettings) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn run_dump(app: tauri::AppHandle, settings: DbSettings) -> Result<String, String> {
-    // Persist settings so the next session is pre-filled.
-    if let Err(err) = settings::save_settings(&app, settings.clone()) {
-        return Err(err.to_string());
-    }
-
-    database::dump_database(&app, settings)
+async fn run_dump(app: tauri::AppHandle, mut settings: DbSettings) -> Result<String, String> {
+    let path = database::dump_database(&app, settings.clone())
         .await
         .map(|p| p.to_string_lossy().into_owned())
         .map_err(|e| match e {
             DatabaseError::MissingSqlitePath => "SQLite file path is required".to_string(),
             other => other.to_string(),
-        })
+        })?;
+
+    // Update last dump time
+    settings.last_dump_time = Some(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs(),
+    );
+
+    // Save updated settings
+    if let Err(err) = settings::save_settings(&app, settings) {
+        return Err(err.to_string());
+    }
+
+    Ok(path)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

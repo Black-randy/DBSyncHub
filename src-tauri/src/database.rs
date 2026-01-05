@@ -111,13 +111,15 @@ pub async fn dump_database(
     } else {
         settings.database.replace(' ', "_")
     };
-    let file_path = dump_dir.join(format!("{safe_name}_{ts}.sql"));
+    let is_incremental = settings.last_dump_time.is_some();
+    let suffix = if is_incremental { "_incremental" } else { "" };
+    let file_path = dump_dir.join(format!("{safe_name}_{ts}{suffix}.sql"));
     let mut file = File::create(&file_path)?;
 
     match settings.db_type {
-        DbType::Mysql => dump_mysql(&url, &mut file).await?,
-        DbType::Postgres => dump_postgres(&url, &mut file).await?,
-        DbType::Sqlite => dump_sqlite(&url, &mut file).await?,
+        DbType::Mysql => dump_mysql(&url, &mut file, is_incremental, settings.last_dump_time).await?,
+        DbType::Postgres => dump_postgres(&url, &mut file, is_incremental, settings.last_dump_time).await?,
+        DbType::Sqlite => dump_sqlite(&url, &mut file, is_incremental, settings.last_dump_time).await?,
     }
 
     Ok(file_path)
@@ -177,7 +179,7 @@ fn write_insert(
     Ok(())
 }
 
-async fn dump_mysql(url: &str, writer: &mut File) -> Result<(), DatabaseError> {
+async fn dump_mysql(url: &str, writer: &mut File, is_incremental: bool, last_time: Option<u64>) -> Result<(), DatabaseError> {
     use sqlx::mysql::MySqlRow;
 
     let pool = MySqlPoolOptions::new()
@@ -190,11 +192,14 @@ async fn dump_mysql(url: &str, writer: &mut File) -> Result<(), DatabaseError> {
         .await?;
 
     for table in tables {
-        let ddl_row: MySqlRow = sqlx::query(&format!("SHOW CREATE TABLE `{}`", table))
-            .fetch_one(&pool)
-            .await?;
-        let create_stmt: String = ddl_row.try_get(1)?;
-        writeln!(writer, "{create_stmt};\n")?;
+        // Dump schema only for full dump
+        if !is_incremental {
+            let ddl_row: MySqlRow = sqlx::query(&format!("SHOW CREATE TABLE `{}`", table))
+                .fetch_one(&pool)
+                .await?;
+            let create_stmt: String = ddl_row.try_get(1)?;
+            writeln!(writer, "{create_stmt};\n")?;
+        }
 
         let columns: Vec<String> = sqlx::query_scalar(
             "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION",
@@ -207,14 +212,33 @@ async fn dump_mysql(url: &str, writer: &mut File) -> Result<(), DatabaseError> {
             continue;
         }
 
+        // Check if updated_at column exists for incremental
+        let has_updated_at = if is_incremental {
+            sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'updated_at')",
+            )
+            .bind(&table)
+            .fetch_one(&pool)
+            .await?
+        } else {
+            false
+        };
+
         let json_expr = columns
             .iter()
             .map(|c| format!("'{}', `{}`", c, c))
             .collect::<Vec<_>>()
             .join(", ");
-        let data_query = format!(
-            "SELECT JSON_OBJECT({json_expr}) AS row_json FROM `{table}`",
-        );
+        let data_query = if is_incremental && has_updated_at && last_time.is_some() {
+            format!(
+                "SELECT JSON_OBJECT({json_expr}) AS row_json FROM `{table}` WHERE updated_at > {}",
+                last_time.unwrap()
+            )
+        } else {
+            format!(
+                "SELECT JSON_OBJECT({json_expr}) AS row_json FROM `{table}`",
+            )
+        };
 
         let rows = sqlx::query(&data_query).fetch_all(&pool).await?;
         for row in rows {
@@ -228,7 +252,7 @@ async fn dump_mysql(url: &str, writer: &mut File) -> Result<(), DatabaseError> {
     Ok(())
 }
 
-async fn dump_postgres(url: &str, writer: &mut File) -> Result<(), DatabaseError> {
+async fn dump_postgres(url: &str, writer: &mut File, is_incremental: bool, last_time: Option<u64>) -> Result<(), DatabaseError> {
     use sqlx::postgres::PgRow;
 
     let pool = PgPoolOptions::new()
@@ -243,15 +267,18 @@ async fn dump_postgres(url: &str, writer: &mut File) -> Result<(), DatabaseError
     .await?;
 
     for table in tables {
-        if let Some(ddl_row) = sqlx::query(
-            "SELECT format('CREATE TABLE %I (%s);', table_name, string_agg(format('%I %s', column_name, data_type || coalesce('(' || character_maximum_length::text || ')', '')), ', ' ORDER BY ordinal_position)) AS ddl FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 GROUP BY table_name",
-        )
-        .bind(&table)
-        .fetch_optional(&pool)
-        .await?
-        {
-            if let Ok(create_stmt) = ddl_row.try_get::<String, _>("ddl") {
-                writeln!(writer, "{create_stmt}\n")?;
+        // Dump schema only for full dump
+        if !is_incremental {
+            if let Some(ddl_row) = sqlx::query(
+                "SELECT format('CREATE TABLE %I (%s);', table_name, string_agg(format('%I %s', column_name, data_type || coalesce('(' || character_maximum_length::text || ')', '')), ', ' ORDER BY ordinal_position)) AS ddl FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 GROUP BY table_name",
+            )
+            .bind(&table)
+            .fetch_optional(&pool)
+            .await?
+            {
+                if let Ok(create_stmt) = ddl_row.try_get::<String, _>("ddl") {
+                    writeln!(writer, "{create_stmt}\n")?;
+                }
             }
         }
 
@@ -266,14 +293,33 @@ async fn dump_postgres(url: &str, writer: &mut File) -> Result<(), DatabaseError
             continue;
         }
 
+        // Check if updated_at column exists for incremental
+        let has_updated_at = if is_incremental {
+            sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = 'updated_at')",
+            )
+            .bind(&table)
+            .fetch_one(&pool)
+            .await?
+        } else {
+            false
+        };
+
         let json_expr = columns
             .iter()
             .map(|c| format!("'{}', \"{}\"", c, c))
             .collect::<Vec<_>>()
             .join(", ");
-        let data_query = format!(
-            "SELECT json_build_object({json_expr}) AS row_json FROM \"{table}\"",
-        );
+        let data_query = if is_incremental && has_updated_at && last_time.is_some() {
+            format!(
+                "SELECT json_build_object({json_expr}) AS row_json FROM \"{table}\" WHERE updated_at > {}",
+                last_time.unwrap()
+            )
+        } else {
+            format!(
+                "SELECT json_build_object({json_expr}) AS row_json FROM \"{table}\"",
+            )
+        };
 
         let rows: Vec<PgRow> = sqlx::query(&data_query).fetch_all(&pool).await?;
         for row in rows {
@@ -287,7 +333,7 @@ async fn dump_postgres(url: &str, writer: &mut File) -> Result<(), DatabaseError
     Ok(())
 }
 
-async fn dump_sqlite(url: &str, writer: &mut File) -> Result<(), DatabaseError> {
+async fn dump_sqlite(url: &str, writer: &mut File, is_incremental: bool, last_time: Option<u64>) -> Result<(), DatabaseError> {
     use sqlx::sqlite::SqliteRow;
 
     let pool = SqlitePoolOptions::new()
@@ -302,15 +348,18 @@ async fn dump_sqlite(url: &str, writer: &mut File) -> Result<(), DatabaseError> 
     .await?;
 
     for table in tables {
-        if let Some(ddl_row) = sqlx::query(
-            "SELECT sql FROM sqlite_master WHERE type='table' AND name = ?",
-        )
-        .bind(&table)
-        .fetch_optional(&pool)
-        .await?
-        {
-            if let Ok(create_stmt) = ddl_row.try_get::<String, _>("sql") {
-                writeln!(writer, "{create_stmt};\n")?;
+        // Dump schema only for full dump
+        if !is_incremental {
+            if let Some(ddl_row) = sqlx::query(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name = ?",
+            )
+            .bind(&table)
+            .fetch_optional(&pool)
+            .await?
+            {
+                if let Ok(create_stmt) = ddl_row.try_get::<String, _>("sql") {
+                    writeln!(writer, "{create_stmt};\n")?;
+                }
             }
         }
 
@@ -329,14 +378,28 @@ async fn dump_sqlite(url: &str, writer: &mut File) -> Result<(), DatabaseError> 
             continue;
         }
 
+        // Check if updated_at column exists for incremental
+        let has_updated_at = if is_incremental {
+            columns.contains(&"updated_at".to_string())
+        } else {
+            false
+        };
+
         let json_expr = columns
             .iter()
             .map(|c| format!("'{}', \"{}\"", c, c))
             .collect::<Vec<_>>()
             .join(", ");
-        let data_query = format!(
-            "SELECT json_object({json_expr}) AS row_json FROM \"{table}\"",
-        );
+        let data_query = if is_incremental && has_updated_at && last_time.is_some() {
+            format!(
+                "SELECT json_object({json_expr}) AS row_json FROM \"{table}\" WHERE updated_at > {}",
+                last_time.unwrap()
+            )
+        } else {
+            format!(
+                "SELECT json_object({json_expr}) AS row_json FROM \"{table}\"",
+            )
+        };
 
         let rows: Vec<SqliteRow> = sqlx::query(&data_query).fetch_all(&pool).await?;
         for row in rows {
