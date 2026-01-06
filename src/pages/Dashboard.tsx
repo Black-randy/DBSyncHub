@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { PageTemplate, PageAction } from "../components/PageTemplate";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
 import ActionBar from "../components/ActionBar";
 import StatusPanel from "../components/StatusPanel";
 import {
@@ -82,11 +87,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <PageTemplate
-      title="Dashboard"
-      actions={pageActions}
-      noPadding
-    >
+    <PageTemplate title="Dashboard" actions={pageActions} noPadding>
       <div className="space-y-6 p-6">
         {/* Quick Stats */}
         {/* <div className="grid gap-4 md:grid-cols-4 lg:grid-cols-4">
@@ -161,10 +162,10 @@ export default function Dashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Actions</CardTitle>
-            
           </CardHeader>
           <CardContent>
             <ActionBar
+              settings={settings}
               onTest={handleTest}
               onDump={handleDump}
             />
@@ -175,7 +176,6 @@ export default function Dashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Status</CardTitle>
-
           </CardHeader>
           <CardContent>
             <StatusPanel status={status} error={error} dumpPath={dumpPath} />
