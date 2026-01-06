@@ -1,3 +1,5 @@
+import { AlertCircle, CheckCircle, FileText } from "lucide-react";
+
 interface Props {
   status?: string;
   error?: string;
@@ -8,21 +10,27 @@ export default function StatusPanel({ status, error, dumpPath }: Props) {
   if (!status && !error && !dumpPath) return null;
 
   return (
-    <section className="panel status">
-      <header className="panel__header">
-        <div>
-          <p className="eyebrow">Status</p>
-          <h2>Latest update</h2>
+    <div className="space-y-4">
+      {status && (
+        <div className="flex items-center gap-2">
+          <CheckCircle className="h-4 w-4 text-green-500" />
+          <span className="text-sm">{status}</span>
         </div>
-      </header>
-
-      {status && <p className="status__message">{status}</p>}
-      {error && <p className="status__error">{error}</p>}
-      {dumpPath && (
-        <p className="status__message">
-          Dump saved at <span className="status__path">{dumpPath}</span>
-        </p>
       )}
-    </section>
+      {error && (
+        <div className="flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 text-red-500" />
+          <span className="text-sm text-red-500">{error}</span>
+        </div>
+      )}
+      {dumpPath && (
+        <div className="flex items-center gap-2">
+          <FileText className="h-4 w-4 text-blue-500" />
+          <span className="text-sm">
+            Dump saved at <code className="bg-muted px-1 py-0.5 rounded text-xs">{dumpPath}</code>
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

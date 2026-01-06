@@ -1,5 +1,8 @@
 import { ChangeEvent } from "react";
 import { DbSettings, DbType } from "../types";
+import { Label } from "./ui/label";
+import { Input } from "./ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 interface Props {
   settings: DbSettings;
@@ -10,6 +13,7 @@ const dbDefaults: Record<DbType, number | null> = {
   mysql: 3306,
   postgres: 5432,
   sqlite: null,
+  sqlserver: 1433,
 };
 
 export default function DatabaseForm({ settings, onChange }: Props) {
@@ -36,94 +40,108 @@ export default function DatabaseForm({ settings, onChange }: Props) {
   const showNetworkFields = settings.dbType !== "sqlite";
 
   return (
-    <section className="panel">
-      <header className="panel__header">
-        <div>
-          <p className="eyebrow">Connection</p>
-          <h2>Database Settings</h2>
-          <p className="subtle">
-            Select the engine, then provide host/IP, database name, credentials, and
-            optional port. We will remember these for you next time.
-          </p>
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="dbType">Engine</Label>
+          <Select value={settings.dbType} onValueChange={(value) => handleTypeChange({ target: { value } } as any)}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select database type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="mysql">MySQL</SelectItem>
+              <SelectItem value="postgres">PostgreSQL</SelectItem>
+              <SelectItem value="sqlite">SQLite</SelectItem>
+              <SelectItem value="sqlserver">SQL Server</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </header>
-
-      <div className="form-grid">
-        <label className="field">
-          <span>Engine</span>
-          <select value={settings.dbType} onChange={handleTypeChange}>
-            <option value="mysql">MySQL</option>
-            <option value="postgres">PostgreSQL</option>
-            <option value="sqlite">SQLite</option>
-          </select>
-        </label>
 
         {showNetworkFields && (
-          <label className="field">
-            <span>Host / IP</span>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="host">Host / IP</Label>
+            <Input
+              id="host"
               type="text"
               value={settings.host}
               onChange={(e) => handleInput(e, "host")}
               placeholder="127.0.0.1"
             />
-          </label>
+          </div>
         )}
 
         {showNetworkFields && (
-          <label className="field">
-            <span>Port</span>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="port">Port</Label>
+            <Input
+              id="port"
               type="number"
               min={0}
               value={settings.port ?? ""}
               onChange={(e) => handleInput(e, "port")}
               placeholder={dbDefaults[settings.dbType]?.toString() ?? undefined}
             />
-          </label>
+          </div>
         )}
 
-        <label className="field">
-          <span>{settings.dbType === "sqlite" ? "SQLite file path" : "Database name"}</span>
-          <input
+        <div className="space-y-2">
+          <Label htmlFor="database">
+            {settings.dbType === "sqlite" ? "SQLite file path" : "Database name"}
+          </Label>
+          <Input
+            id="database"
             type="text"
             value={settings.database}
             onChange={(e) => handleInput(e, "database")}
             placeholder={settings.dbType === "sqlite" ? "C:/data/example.db" : "app_db"}
           />
-        </label>
+        </div>
+
+        {/* {settings.dbType === "sqlserver" && (
+          <div className="space-y-2">
+            <Label htmlFor="backupPath">Backup folder (server-side)</Label>
+            <Input
+              id="backupPath"
+              type="text"
+              value={settings.backupPath ?? ""}
+              onChange={(e) => onChange({ ...settings, backupPath: e.target.value })}
+              placeholder="C:/Program Files/Microsoft SQL Server/MSSQL16.MSSQLSERVER/MSSQL/Backup"
+            />
+          </div>
+        )} */}
 
         {showNetworkFields && (
-          <label className="field">
-            <span>Username</span>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="username">Username</Label>
+            <Input
+              id="username"
               type="text"
               value={settings.username}
               onChange={(e) => handleInput(e, "username")}
               placeholder="db_user"
             />
-          </label>
+          </div>
         )}
 
         {showNetworkFields && (
-          <label className="field">
-            <span>Password</span>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
               type="password"
               value={settings.password}
               onChange={(e) => handleInput(e, "password")}
               placeholder="••••••"
             />
-          </label>
-        )}
-
-        {!showNetworkFields && (
-          <p className="hint">
-            SQLite only needs the database file path. Host, port, and credentials are
-            ignored.
-          </p>
+          </div>
         )}
       </div>
-    </section>
+
+      {!showNetworkFields && (
+        <p className="text-sm text-muted-foreground">
+          SQLite only needs the database file path. Host, port, and credentials are ignored.
+        </p>
+      )}
+    </div>
   );
 }

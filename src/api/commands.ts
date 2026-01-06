@@ -23,3 +23,19 @@ export async function createDump(settings: DbSettings): Promise<string> {
   const path = await invoke<string>("run_dump", { settings });
   return path;
 }
+
+export async function listDumps(): Promise<string[]> {
+  const files = await invoke<string[]>("list_dumps");
+  return files;
+}
+
+export async function restoreDatabase(
+  settings: DbSettings,
+  filePath: string
+): Promise<void> {
+  await invoke("run_restore", { settings, filePath });
+}
+
+export async function openDumpsFolder(): Promise<void> {
+  await invoke("open_dumps_folder");
+}

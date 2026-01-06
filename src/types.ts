@@ -1,4 +1,4 @@
-export type DbType = "mysql" | "postgres" | "sqlite";
+export type DbType = "mysql" | "postgres" | "sqlite" | "sqlserver";
 
 export interface DbSettings {
   dbType: DbType;
@@ -7,4 +7,6 @@ export interface DbSettings {
   database: string;
   username: string;
   password: string;
+  backupPath?: string;
+  lastDumpTime?: number;
 }

@@ -19,6 +19,7 @@ pub enum DbType {
     Mysql,
     Postgres,
     Sqlite,
+    Sqlserver,
 }
 
 impl DbType {
@@ -27,6 +28,7 @@ impl DbType {
             DbType::Mysql => Some(3306),
             DbType::Postgres => Some(5432),
             DbType::Sqlite => None,
+            DbType::Sqlserver => Some(1433),
         }
     }
 }
@@ -40,6 +42,8 @@ pub struct DbSettings {
     pub database: String,
     pub username: String,
     pub password: String,
+    pub backup_path: Option<String>,
+    pub last_dump_time: Option<u64>,
 }
 
 fn settings_file(app: &tauri::AppHandle) -> Result<PathBuf, SettingsError> {

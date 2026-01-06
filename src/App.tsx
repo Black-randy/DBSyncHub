@@ -1,118 +1,55 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { BrowserRouter as Router, Routes, Route, useNavigate } from "react-router-dom";
 import "./App.css";
-import ActionBar from "./components/ActionBar";
-import DatabaseForm from "./components/DatabaseForm";
-import StatusPanel from "./components/StatusPanel";
-import {
-  checkConnection,
-  createDump,
-  loadSavedSettings,
-  persistSettings,
-} from "./api/commands";
-import { DbSettings } from "./types";
+import { Toaster } from "./components/ui/sonner";
+import { SidebarProvider } from "./components/ui/sidebar";
+import { AppSidebar } from "./components/app-sidebar";
+import Dashboard from "./pages/Dashboard";
+import SettingsPage from "./pages/Settings";
+import BackupsPage from "./pages/Backups";
+import AboutPage from "./pages/About";
+import { TitleBar } from "./components/TitleBar";
 
-const defaultSettings: DbSettings = {
-  dbType: "mysql",
-  host: "127.0.0.1",
-  port: 3306,
-  database: "",
-  username: "root",
-  password: "",
-};
+function AppContent() {
+  const navigate = useNavigate();
 
-function App() {
-  const [settings, setSettings] = useState<DbSettings>(defaultSettings);
-  const [status, setStatus] = useState<string>("Loading saved settings...");
-  const [error, setError] = useState<string>("");
-  const [dumpPath, setDumpPath] = useState<string>("");
-  const [busy, setBusy] = useState<string>("");
-
+  // Handle navigation from sidebar
   useEffect(() => {
-    loadSavedSettings()
-      .then((saved) => {
-        if (saved) {
-          setSettings(saved);
-          setStatus("Loaded saved settings.");
-        } else {
-          setStatus("No saved settings yet.");
-        }
-      })
-      .catch((err) => setError(`Failed to load settings: ${err}`));
-  }, []);
+    // You can add Tauri event listeners here if needed
+    // For now, we'll use React Router's programmatic navigation
 
-  const handleSettingsChange = (next: DbSettings) => {
-    setSettings(next);
-  };
-
-  const handleSave = async () => {
-    setBusy("Saving settings...");
-    setError("");
-    setStatus("Saving settings...");
-    try {
-      await persistSettings(settings);
-      setStatus("Settings saved to disk.");
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const handleTest = async () => {
-    setBusy("Testing connection...");
-    setError("");
-    setStatus("Testing connection...");
-    try {
-      await checkConnection(settings);
-      setStatus("Connection successful.");
-    } catch (err) {
-      setError(String(err));
-      setStatus("Connection failed.");
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const handleDump = async () => {
-    setBusy("Creating dump...");
-    setError("");
-    setStatus("Creating SQL dump...");
-    try {
-      const path = await createDump(settings);
-      setDumpPath(path);
-      setStatus("Dump completed.");
-    } catch (err) {
-      setError(String(err));
-      setStatus("Dump failed.");
-    } finally {
-      setBusy("");
-    }
-  };
+    return () => {
+      // Cleanup if needed
+    };
+  }, [navigate]);
 
   return (
-    <main className="app-shell">
-      <header className="hero">
-        <div>
-          <p className="eyebrow">DBSync Hub</p>
-          <h1>Persist your database settings and export in one click.</h1>
-          <p className="subtle">
-            Choose MySQL, PostgreSQL, or SQLite. We save the connection details locally, reload
-            them on launch, and generate a SQL dump on demand.
-          </p>
-        </div>
-      </header>
-
-      <div className="grid">
-        <DatabaseForm settings={settings} onChange={handleSettingsChange} />
-        <ActionBar
-          busyAction={busy}
-          onSave={handleSave}
-          onTest={handleTest}
-          onDump={handleDump}
-        />
-        <StatusPanel status={status} error={error} dumpPath={dumpPath} />
+    <div className="w-full bg-background text-foreground">
+      <TitleBar />
+      <div className="flex pt-10">
+        <AppSidebar />
+        <main className="flex flex-1 flex-col">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/backups" element={<BackupsPage />} />
+            <Route path="/about" element={<AboutPage />} />
+          </Routes>
+        </main>
       </div>
-    </main>
+      <Toaster />
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <SidebarProvider>
+      <Router>
+        <AppContent />
+      </Router>
+    </SidebarProvider>
   );
 }
 
