@@ -92,28 +92,20 @@ async fn run_dump(app: tauri::AppHandle, mut settings: DbSettings) -> Result<Str
 }
 
 #[tauri::command]
+async fn run_restore(settings: DbSettings, file_path: String) -> Result<(), String> {
+    let path = PathBuf::from(file_path);
+    database::restore_database(&settings, &path)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn open_dumps_folder(app: tauri::AppHandle) -> Result<(), String> {
-    let settings = settings::load_settings(&app).map_err(|e| e.to_string())?;
-    let dump_dir = if let Some(ref s) = settings {
-        if s.db_type == settings::DbType::Sqlserver {
-            if let Some(ref custom) = s.backup_path {
-                PathBuf::from(custom)
-            } else {
-                let program_data = std::env::var("PROGRAMDATA").unwrap_or_else(|_| "C:\\ProgramData".to_string());
-                PathBuf::from(program_data).join("com.user.dbsynchub").join("dumps")
-            }
-        } else {
-            app
-                .path()
-                .resolve("dumps", BaseDirectory::AppData)
-                .map_err(|e| e.to_string())?
-        }
-    } else {
-        app
-            .path()
-            .resolve("dumps", BaseDirectory::AppData)
-            .map_err(|e| e.to_string())?
-    };
+    // Open the default AppData dumps directory
+    let dump_dir = app
+        .path()
+        .resolve("dumps", BaseDirectory::AppData)
+        .map_err(|e| e.to_string())?;
 
     app.opener().open_path(dump_dir.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())
@@ -123,11 +115,13 @@ pub fn run() {
         .plugin(tauri_plugin_sql::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             load_settings,
             save_settings,
             test_connection,
             run_dump,
+            run_restore,
             list_dumps,
             open_dumps_folder
         ])
