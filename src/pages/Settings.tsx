@@ -138,22 +138,6 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>
-              Common database operations and testing.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActionBar
-              onTest={handleTest}
-              onDump={handleDump}
-            />
-          </CardContent>
-        </Card>
-
         {/* Status Information */}
         <LogsPanel logs={logs} />
       </div>
